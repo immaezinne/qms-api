@@ -1,26 +1,64 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
-
+import { InjectRepository } from '@nestjs/typeorm';
+import { Customer } from './entities/customer.entity';
+import { Repository } from 'typeorm';
+ 
 @Injectable()
 export class CustomerService {
-  create(createCustomerDto: CreateCustomerDto) {
-    return 'This action adds a new customer';
+  constructor(
+    @InjectRepository(Customer)
+    private readonly customerRepository: Repository<Customer>,
+  ) {}
+ 
+  async findByIdOrFail(id: string): Promise<Customer> {
+    const customer = await this.customerRepository.findOne({
+      where: { id },
+    });
+ 
+    if (!customer) {
+      throw new NotFoundException('Customer could not be found');
+    }
+ 
+    return customer;
   }
-
-  findAll() {
-    return `This action returns all customer`;
+ 
+  async create(createCustomerDto: CreateCustomerDto) {
+    const newCustomer: Customer = new Customer();
+    newCustomer.name = createCustomerDto.name;
+    newCustomer.email = createCustomerDto.email ?? "";
+    newCustomer.phoneNumber = createCustomerDto.phoneNumber;
+    const savedCustomer = await this.customerRepository.save(newCustomer);
+ 
+    return savedCustomer;
   }
-
-  findOne(id: number) {
-    return `This action returns a #${id} customer`;
+ 
+  async findAll() {
+    return await this.customerRepository.find();
   }
-
-  update(id: number, updateCustomerDto: UpdateCustomerDto) {
-    return `This action updates a #${id} customer`;
+ 
+  async findOne(id: string) {
+    return await this.customerRepository.findOne({ where: { id: id } });
   }
-
-  remove(id: number) {
-    return `This action removes a #${id} customer`;
+ 
+  async update(id: string, updateCustomerDto: UpdateCustomerDto) {
+    const foundCustomer: Customer = await this.customerRepository.findOneOrFail(
+      {
+        where: { id: id },
+      },
+    );
+    foundCustomer.name = updateCustomerDto.name || '';
+    foundCustomer.email = updateCustomerDto.email || '';
+    foundCustomer.phoneNumber = updateCustomerDto.phoneNumber || '';
+    const savedCustomer = await this.customerRepository.save(foundCustomer);
+ 
+    return savedCustomer;
+  }
+ 
+  remove(id: string) {
+    return this.customerRepository.delete(id);
   }
 }
+ 
+ 

@@ -1,26 +1,74 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateQueueDto } from './dto/create-queue.dto';
 import { UpdateQueueDto } from './dto/update-queue.dto';
-
+import { InjectRepository } from '@nestjs/typeorm';
+import { Queue } from './entities/queue.entity';
+import { Repository } from 'typeorm';
+import { DepartmentService } from 'src/department/department.service';
+ 
 @Injectable()
 export class QueueService {
-  create(createQueueDto: CreateQueueDto) {
-    return 'This action adds a new queue';
+  constructor(
+    @InjectRepository(Queue)
+    private readonly queueRepository: Repository<Queue>,
+    private readonly departmentService: DepartmentService,
+  ) {}
+ 
+  async findByIdOrFail(id: string): Promise<Queue> {
+    const queue = await this.queueRepository.findOne({
+      where: { id },
+    });
+ 
+    if (!queue) {
+      throw new NotFoundException('Queue could not be found');
+    }
+ 
+    return queue;
   }
-
-  findAll() {
-    return `This action returns all queue`;
+ 
+  async create(createQueueDto: CreateQueueDto) {
+    const department = await this.departmentService.findByIdOrFail(
+      createQueueDto.departmentId,
+    );
+ 
+    const newQueue: Queue = new Queue();
+    newQueue.queueNumber = createQueueDto.queueNumber;
+    newQueue.queueDate = createQueueDto.queueDate;
+    newQueue.departmentId = department.id;
+    const savedQueue = await this.queueRepository.save(newQueue);
+ 
+    return savedQueue;
   }
-
-  findOne(id: number) {
-    return `This action returns a #${id} queue`;
+ 
+  async findAll() {
+    return await this.queueRepository.find();
   }
-
-  update(id: number, updateQueueDto: UpdateQueueDto) {
-    return `This action updates a #${id} queue`;
+ 
+  async findOne(id: string) {
+    return await this.queueRepository.findOne({ where: { id: id } });
   }
-
-  remove(id: number) {
-    return `This action removes a #${id} queue`;
+ 
+  async update(id: string, updateQueueDto: UpdateQueueDto) {
+    const foundQueue: Queue = await this.queueRepository.findOneOrFail({
+      where: { id: id },
+    });
+    foundQueue.queueNumber = updateQueueDto.queueNumber || -1;
+    foundQueue.queueDate = updateQueueDto.queueDate || new Date();
+ 
+    if (updateQueueDto.departmentId) {
+      foundQueue.department = await this.departmentService.findByIdOrFail(
+        updateQueueDto.departmentId,
+      );
+    }
+ 
+    const savedQueue = await this.queueRepository.save(foundQueue);
+ 
+    return savedQueue;
+  }
+ 
+  remove(id: string) {
+    return this.queueRepository.delete(id);
   }
 }
+ 
+ 

@@ -19,16 +19,16 @@ export class AdminBranchAssignmentController {
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.adminBranchAssignmentService.findOne(+id);
+    return this.adminBranchAssignmentService.findOne(id);
   }
 
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateAdminBranchAssignmentDto: UpdateAdminBranchAssignmentDto) {
-    return this.adminBranchAssignmentService.update(+id, updateAdminBranchAssignmentDto);
+    return this.adminBranchAssignmentService.update(id, updateAdminBranchAssignmentDto);
   }
 
   @Delete(':id')
   remove(@Param('id') id: string) {
-    return this.adminBranchAssignmentService.remove(+id);
+    return this.adminBranchAssignmentService.remove(id);
   }
 }

@@ -1,1 +1,10 @@
-export class CreateBranchDto {}
+export class CreateBranchDto {
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  organizationId: string;
+}
+ 
+ 

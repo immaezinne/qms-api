@@ -1,26 +1,65 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
-
+import { Organization } from './entities/organization.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+ 
 @Injectable()
 export class OrganizationService {
-  create(createOrganizationDto: CreateOrganizationDto) {
-    return 'This action adds a new organization';
+  constructor(
+    @InjectRepository(Organization)
+    private readonly organizationRepository: Repository<Organization>,
+  ) {}
+ 
+  async create(createOrganizationDto: CreateOrganizationDto) {
+    const newOrganization: Organization = new Organization();
+    newOrganization.name = createOrganizationDto.name;
+    newOrganization.email = createOrganizationDto.email;
+    newOrganization.phoneNumber = createOrganizationDto.phoneNumber;
+    const savedOrganization =
+      await this.organizationRepository.save(newOrganization);
+ 
+    return savedOrganization;
   }
-
-  findAll() {
-    return `This action returns all organization`;
+ 
+  async findByIdOrFail(id: string): Promise<Organization> {
+    const organization = await this.organizationRepository.findOne({
+      where: { id },
+    });
+ 
+    if (!organization) {
+      throw new NotFoundException('Organization could not be found');
+    }
+ 
+    return organization;
   }
-
-  findOne(id: number) {
-    return `This action returns a #${id} organization`;
+ 
+  async findAll() {
+    return await this.organizationRepository.find();
   }
-
-  update(id: number, updateOrganizationDto: UpdateOrganizationDto) {
-    return `This action updates a #${id} organization`;
+ 
+  async findOne(id: string) {
+    return await this.organizationRepository.findOne({ where: { id: id } });
   }
-
-  remove(id: number) {
-    return `This action removes a #${id} organization`;
+ 
+  async update(id: string, updateOrganizationDto: UpdateOrganizationDto) {
+    const foundOrganization: Organization =
+      await this.organizationRepository.findOneOrFail({
+        where: { id: id },
+      });
+    foundOrganization.name = updateOrganizationDto.name || '';
+    foundOrganization.email = updateOrganizationDto.email || '';
+    foundOrganization.phoneNumber = updateOrganizationDto.phoneNumber || '';
+    const savedOrganization =
+      await this.organizationRepository.save(foundOrganization);
+ 
+    return savedOrganization;
+  }
+ 
+  remove(id: string) {
+    return this.organizationRepository.delete(id);
   }
 }
+ 
+ 

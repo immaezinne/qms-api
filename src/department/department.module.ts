@@ -3,6 +3,7 @@ import {DepartmentService } from './department.service';
 import { DepartmentController } from './department.controller';
 import { Department } from './entities/department.entity';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BranchModule } from 'src/branch/branch.module';
 
 @Module({
   imports: [TypeOrmModule.forFeature([Department])],
